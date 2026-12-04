@@ -49,7 +49,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     headers: mergedHeaders,
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && !url.includes('/api/auth/login')) {
+  if (res.status === 401 && !url.includes('/api/auth/')) {
     clearAuthToken();
     unauthorizedHandler?.();
   }
@@ -64,9 +64,35 @@ export const api = {
 
   // Auth
   login: (email: string, password: string) =>
-    request<{ token: string; user: AuthUser }>('/api/auth/login', {
+    request<{
+      requires_2fa?: boolean;
+      challenge_token?: string;
+      masked_email?: string;
+      token?: string;
+      user?: AuthUser;
+    }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+    }),
+  verify2fa: (challenge_token: string, code: string) =>
+    request<{ token: string; user: AuthUser }>('/api/auth/verify-2fa', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_token, code }),
+    }),
+  resend2fa: (challenge_token: string) =>
+    request<{ ok: boolean; challenge_token: string; masked_email: string }>('/api/auth/resend-2fa', {
+      method: 'POST',
+      body: JSON.stringify({ challenge_token }),
+    }),
+  forgotPassword: (email: string) =>
+    request<{ ok: boolean; message: string }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (email: string, code: string, new_password: string) =>
+    request<{ ok: boolean; message: string }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, new_password }),
     }),
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
 
