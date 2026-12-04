@@ -73,7 +73,7 @@ export async function sendReportEmail(params: {
   subject: string;
   html: string;
   text: string;
-  attachments?: Array<{ filename: string; content: string }>;
+  attachments?: Array<{ filename: string; content: Buffer | string }>;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM || 'DataLazo Bookkeeping <no-reply@datalazo.net>';
@@ -99,7 +99,9 @@ export async function sendReportEmail(params: {
       text: params.text,
       attachments: (params.attachments || []).map((a) => ({
         filename: a.filename,
-        content: Buffer.from(a.content, 'utf8').toString('base64'),
+        content: Buffer.isBuffer(a.content)
+          ? a.content.toString('base64')
+          : Buffer.from(a.content, 'utf8').toString('base64'),
       })),
     }),
   });

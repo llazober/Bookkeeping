@@ -1,17 +1,19 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import {
-  balanceSheetToCsv,
   buildBalanceSheet,
   buildMonthlyReportHtml,
   buildProfitLoss,
   buildProfitLossDetail,
   buildTrialBalance,
   parseGroupBy,
-  profitLossDetailToCsv,
-  profitLossToCsv,
-  trialBalanceToCsv,
 } from '../services/reportBuilder.js';
+import {
+  generateBalanceSheetPdf,
+  generateProfitLossDetailPdf,
+  generateProfitLossPdf,
+  generateTrialBalancePdf,
+} from '../services/pdfReports.js';
 import { sendReportEmail } from '../services/email.js';
 import { logAudit } from '../services/audit.js';
 
@@ -242,15 +244,15 @@ router.post('/send', async (req, res, next) => {
 
       try {
         const safeSlug = clientRow.company_name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-        const attachments: Array<{ filename: string; content: string }> = [];
+        const attachments: Array<{ filename: string; content: Buffer }> = [];
 
         const plData = include_pl
           ? await buildProfitLoss(clientId, String(pl_from || ''), String(pl_to || ''), cleanGroupBy)
           : null;
         if (plData) {
           attachments.push({
-            filename: `${safeSlug}_profit_and_loss_${cleanGroupBy}.csv`,
-            content: profitLossToCsv(plData),
+            filename: `${safeSlug}_profit_and_loss_${cleanGroupBy}.pdf`,
+            content: await generateProfitLossPdf(clientRow.company_name, plRangeLabel, plData),
           });
         }
 
@@ -259,24 +261,24 @@ router.post('/send', async (req, res, next) => {
           : null;
         if (bsData) {
           attachments.push({
-            filename: `${safeSlug}_balance_sheet_${cleanGroupBy}.csv`,
-            content: balanceSheetToCsv(bsData),
+            filename: `${safeSlug}_balance_sheet_${cleanGroupBy}.pdf`,
+            content: await generateBalanceSheetPdf(clientRow.company_name, plRangeLabel, bsData),
           });
         }
 
         if (include_pl_detail) {
           const pldData = await buildProfitLossDetail(clientId, effectiveOtherFrom, effectiveOtherTo);
           attachments.push({
-            filename: `${safeSlug}_pl_detail.csv`,
-            content: profitLossDetailToCsv(pldData),
+            filename: `${safeSlug}_pl_detail.pdf`,
+            content: await generateProfitLossDetailPdf(clientRow.company_name, otherRangeLabel, pldData),
           });
         }
 
         if (include_tb) {
           const tbData = await buildTrialBalance(clientId, effectiveOtherFrom, effectiveOtherTo);
           attachments.push({
-            filename: `${safeSlug}_trial_balance.csv`,
-            content: trialBalanceToCsv(tbData),
+            filename: `${safeSlug}_trial_balance.pdf`,
+            content: await generateTrialBalancePdf(clientRow.company_name, otherRangeLabel, tbData),
           });
         }
 

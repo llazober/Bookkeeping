@@ -474,7 +474,7 @@ export function EmailReportsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
           <div className="text-xs text-slate-500">
-            Emails are sent from <span className="font-mono-num text-slate-700">no-reply@datalazo.net</span> with executive HTML summaries and CSV attachments.
+            Emails are sent from <span className="font-mono-num text-slate-700">no-reply@datalazo.net</span> with executive HTML summaries and formatted PDF report attachments.
           </div>
           <button
             onClick={handleSendNow}
