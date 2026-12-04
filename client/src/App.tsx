@@ -10,6 +10,7 @@ import { AccountsPage } from './pages/AccountsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { CorrectionsPage } from './pages/CorrectionsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { EmailReportsPage } from './pages/EmailReportsPage';
 import { UsersPage } from './pages/UsersPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 
@@ -129,6 +130,8 @@ export default function App() {
           clientId={selectedClient?.client_id}
           clientName={selectedClient?.company_name}
         />
+      ) : !isClientOnly && activePage === 'email-reports' ? (
+        <EmailReportsPage />
       ) : bootError ? (
         <div className="mx-auto max-w-xl rounded-xl border border-rose-200 bg-white p-6 shadow-xs">
           <div className="flex items-start gap-3">

@@ -283,5 +283,36 @@ export interface ManagedUser {
   }>;
 }
 
-export type PageKey = 'dashboard' | 'accounts' | 'transactions' | 'corrections' | 'reports' | 'users' | 'audit';
+export interface ClientReportEmailSetting {
+  client_id: string;
+  company_name: string;
+  client_email: string | null;
+  is_enabled: boolean;
+  recipient_emails: string;
+  include_pl: boolean;
+  include_bs: boolean;
+  include_pl_detail: boolean;
+  include_tb: boolean;
+  group_by: ReportGroupBy;
+  last_sent_at: string | null;
+}
+
+export interface SendReportEmailResult {
+  client_id: string;
+  company_name: string;
+  recipients: string[];
+  status: 'sent' | 'error';
+  attachments: string[];
+  error?: string;
+}
+
+export type PageKey =
+  | 'dashboard'
+  | 'accounts'
+  | 'transactions'
+  | 'corrections'
+  | 'reports'
+  | 'email-reports'
+  | 'users'
+  | 'audit';
 

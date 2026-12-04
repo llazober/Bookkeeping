@@ -68,3 +68,46 @@ export async function sendVerificationEmail(params: {
   }
 }
 
+export async function sendReportEmail(params: {
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+  attachments?: Array<{ filename: string; content: string }>;
+}): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM || 'DataLazo Bookkeeping <no-reply@datalazo.net>';
+
+  if (!apiKey) {
+    console.log(
+      `[DEV REPORT EMAIL - RESEND_API_KEY not set] To: ${params.to.join(', ')} | Subject: ${params.subject} | Attachments: ${(params.attachments || []).map((a) => a.filename).join(', ')}`
+    );
+    return;
+  }
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+      attachments: (params.attachments || []).map((a) => ({
+        filename: a.filename,
+        content: Buffer.from(a.content, 'utf8').toString('base64'),
+      })),
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    console.error('Resend report email error:', res.status, body);
+    throw new Error(`Resend error (${res.status}): ${body || 'Failed to send report email'}`);
+  }
+}
+

@@ -13,6 +13,8 @@ import type {
   CsvPreviewResponse,
   AuditLogResponse,
   ManagedUser,
+  ClientReportEmailSetting,
+  SendReportEmailResult,
 } from '../types';
 
 const TOKEN_KEY = 'datalazo_auth_token';
@@ -313,5 +315,30 @@ export const api = {
     }
   ) => request<ManagedUser>(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteUser: (id: string) => request<{ deleted: boolean }>(`/api/users/${id}`, { method: 'DELETE' }),
+
+  // Monthly Report Emails
+  getReportEmailClients: () => request<ClientReportEmailSetting[]>('/api/report-emails/clients'),
+  saveReportEmailSettings: (body: {
+    clients: Array<{ client_id: string; is_enabled: boolean; recipient_emails: string }>;
+    include_pl: boolean;
+    include_bs: boolean;
+    include_pl_detail: boolean;
+    include_tb: boolean;
+    group_by: ReportGroupBy;
+  }) => request<{ saved: number }>('/api/report-emails/settings', { method: 'PUT', body: JSON.stringify(body) }),
+  sendReportEmails: (body: {
+    clients: Array<{ client_id: string; is_enabled: boolean; recipient_emails: string }>;
+    include_pl: boolean;
+    include_bs: boolean;
+    group_by: ReportGroupBy;
+    pl_from: string;
+    pl_to: string;
+    include_pl_detail: boolean;
+    include_tb: boolean;
+    other_from: string;
+    other_to: string;
+    subject?: string;
+    note?: string;
+  }) => request<{ results: SendReportEmailResult[] }>('/api/report-emails/send', { method: 'POST', body: JSON.stringify(body) }),
 };
 
