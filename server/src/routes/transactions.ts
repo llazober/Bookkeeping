@@ -538,7 +538,7 @@ router.post('/import-csv', upload.single('file'), async (req, res) => {
 
     const { rows: [batch] } = await dbClient.query(
       `INSERT INTO import_batches (client_id, file_name, file_type, total_records, imported_records, rejected_records, status, notes)
-       VALUES ($1, $2, 'CSV', $3, $3, 0, 'Completed', 'Imported via DataLazo Web UI')
+       VALUES ($1, $2, 'CSV', $3, $3, 0, 'Completed', 'Imported via VRT Services Bookkeeping Web UI')
        RETURNING *`,
       [clientId, req.file.originalname, parsedRows.length]
     );

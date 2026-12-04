@@ -143,10 +143,10 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       <div className="w-full max-w-sm">
         {/* Brand Header */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white shadow-lg shadow-blue-600/30">
-            DL
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-base font-bold text-white shadow-lg shadow-blue-600/30">
+            VRT
           </div>
-          <h1 className="text-xl font-semibold tracking-tight text-white">DataLazo Bookkeeping</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-white">VRT Services Bookkeeping</h1>
           <p className="mt-1 text-xs text-slate-400">
             {mode === 'verify-2fa'
               ? 'Two-factor email verification'
@@ -420,7 +420,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         </div>
 
         <p className="mt-6 text-center text-[11px] text-slate-500">
-          DataLazo Bookkeeping · Secure Multi-Client Accounting
+          VRT Services Bookkeeping · Secure Multi-Client Accounting
         </p>
       </div>
     </div>

@@ -686,8 +686,8 @@ export function buildMonthlyReportHtml(params: {
   return `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:640px;margin:0 auto;padding:24px;color:#1e293b;">
       <div style="margin-bottom:20px;border-bottom:1px solid #e2e8f0;padding-bottom:14px;">
-        <span style="display:inline-block;background:#2563eb;color:#ffffff;font-weight:700;padding:6px 10px;border-radius:8px;font-size:13px;">DL</span>
-        <span style="margin-left:8px;font-weight:600;font-size:16px;color:#0f172a;">DataLazo Bookkeeping</span>
+        <span style="display:inline-block;background:#2563eb;color:#ffffff;font-weight:700;padding:6px 10px;border-radius:8px;font-size:13px;">VRT</span>
+        <span style="margin-left:8px;font-weight:600;font-size:16px;color:#0f172a;">VRT Services Bookkeeping</span>
       </div>
 
       <h2 style="margin:0 0 6px;font-size:19px;color:#0f172a;">Monthly Financial Reports — ${companyName}</h2>
@@ -708,7 +708,7 @@ export function buildMonthlyReportHtml(params: {
       </div>
 
       <p style="margin-top:22px;font-size:11px;color:#94a3b8;">
-        Sent by DataLazo Bookkeeping. Please reply to your bookkeeper if you have any questions about these statements.
+        Sent by VRT Services Bookkeeping. Please reply to your bookkeeper if you have any questions about these statements.
       </p>
     </div>
   `;

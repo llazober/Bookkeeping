@@ -71,5 +71,5 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 });
 
 app.listen(PORT, () => {
-  console.log(`DataLazo Bookkeeping API listening on http://localhost:${PORT}`);
+  console.log(`VRT Services Bookkeeping API listening on http://localhost:${PORT}`);
 });

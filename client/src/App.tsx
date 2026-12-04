@@ -93,7 +93,7 @@ export default function App() {
   if (checkingAuth) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#18202c] text-xs text-slate-400">
-        Loading DataLazo Bookkeeping...
+        Loading VRT Services Bookkeeping...
       </div>
     );
   }

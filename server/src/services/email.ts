@@ -6,23 +6,23 @@ export async function sendVerificationEmail(params: {
   expiresMinutes: number;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM || 'DataLazo Bookkeeping <no-reply@datalazo.net>';
+  const from = process.env.RESEND_FROM || 'VRT Services Bookkeeping <no-reply@datalazo.net>';
 
   const isReset = params.purpose === 'password_reset';
   const subject = isReset
-    ? `Your DataLazo password reset code: ${params.code}`
-    : `Your DataLazo login verification code: ${params.code}`;
+    ? `Your VRT Services Bookkeeping password reset code: ${params.code}`
+    : `Your VRT Services Bookkeeping login verification code: ${params.code}`;
 
   const heading = isReset ? 'Password Reset Request' : 'Two-Factor Login Verification';
   const intro = isReset
-    ? 'We received a request to reset your DataLazo Bookkeeping password. Use the 6-digit code below to set a new password:'
-    : 'Enter the 6-digit verification code below to complete your sign-in to DataLazo Bookkeeping:';
+    ? 'We received a request to reset your VRT Services Bookkeeping password. Use the 6-digit code below to set a new password:'
+    : 'Enter the 6-digit verification code below to complete your sign-in to VRT Services Bookkeeping:';
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #1e293b;">
       <div style="margin-bottom: 20px;">
-        <span style="display: inline-block; background: #2563eb; color: #ffffff; font-weight: 700; padding: 6px 10px; border-radius: 8px; font-size: 14px;">DL</span>
-        <span style="margin-left: 8px; font-weight: 600; font-size: 16px; color: #0f172a;">DataLazo Bookkeeping</span>
+        <span style="display: inline-block; background: #2563eb; color: #ffffff; font-weight: 700; padding: 6px 10px; border-radius: 8px; font-size: 13px;">VRT</span>
+        <span style="margin-left: 8px; font-weight: 600; font-size: 16px; color: #0f172a;">VRT Services Bookkeeping</span>
       </div>
       <h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">${heading}</h2>
       <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: #475569;">
@@ -76,7 +76,7 @@ export async function sendReportEmail(params: {
   attachments?: Array<{ filename: string; content: Buffer | string }>;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM || 'DataLazo Bookkeeping <no-reply@datalazo.net>';
+  const from = process.env.RESEND_FROM || 'VRT Services Bookkeeping <no-reply@datalazo.net>';
 
   if (!apiKey) {
     console.log(

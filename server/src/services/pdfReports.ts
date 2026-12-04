@@ -57,7 +57,7 @@ function createPdfBuffer(
           .fontSize(7.5)
           .fillColor('#94a3b8')
           .text(
-            `DataLazo Bookkeeping · Generated ${generated}`,
+            `VRT Services Bookkeeping · Generated ${generated}`,
             36,
             pageHeight - 26,
             { width: (pageWidth - 72) / 2, align: 'left', lineBreak: false }

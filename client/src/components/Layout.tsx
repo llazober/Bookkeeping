@@ -88,11 +88,11 @@ export function Layout({
       <aside className="flex w-60 shrink-0 flex-col bg-[#18202c] text-slate-200 select-none">
         {/* Brand */}
         <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 font-bold text-white shadow-sm">
-            DL
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-sm">
+            VRT
           </div>
           <div className="leading-tight">
-            <div className="text-sm font-semibold text-white tracking-tight">DataLazo</div>
+            <div className="text-sm font-semibold text-white tracking-tight">VRT Services</div>
             <div className="text-[11px] text-slate-400">Bookkeeping</div>
           </div>
         </div>
