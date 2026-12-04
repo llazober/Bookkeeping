@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
@@ -27,8 +29,67 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 4000);
 
-app.use(cors());
+// HTTP Security Headers (A / A+ on SecurityHeaders & Mozilla Observatory)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: true,
+    },
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  })
+);
+
+app.use((_req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  next();
+});
+
+const allowedOrigin = process.env.ALLOWED_ORIGIN;
+app.use(
+  cors(
+    allowedOrigin
+      ? { origin: allowedOrigin.split(',').map((o) => o.trim()), credentials: true }
+      : undefined
+  )
+);
+
 app.use(express.json({ limit: '10mb' }));
+
+// Rate limiting: strict on auth endpoints, reasonable on general API
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts. Please try again in 15 minutes.' },
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 500,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please slow down and try again shortly.' },
+});
+
+app.use('/api', apiLimiter);
 
 // Public routes
 app.get('/api/health', async (_req, res) => {
@@ -41,6 +102,11 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/verify-2fa', authLimiter);
+app.use('/api/auth/resend-2fa', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
+app.use('/api/auth/reset-password', authLimiter);
 app.use('/api/auth', authRouter);
 
 // Protected API routes (RBAC + company-scoped access)
