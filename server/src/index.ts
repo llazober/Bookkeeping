@@ -13,6 +13,7 @@ import transactionsRouter from './routes/transactions.js';
 import dashboardRouter from './routes/dashboard.js';
 import reportsRouter from './routes/reports.js';
 import correctionsRouter from './routes/corrections.js';
+import auditRouter from './routes/audit.js';
 
 dotenv.config();
 
@@ -20,6 +21,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT || 4000);
 
 app.use(cors());
@@ -45,6 +47,7 @@ app.use('/api/transactions', requireAuth, transactionsRouter);
 app.use('/api/dashboard', requireAuth, dashboardRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
 app.use('/api/corrections', requireAuth, correctionsRouter);
+app.use('/api/audit', requireAuth, auditRouter);
 
 // Serve built React SPA in production (for Easypanel / Docker single-container deploy)
 const clientDist = path.resolve(__dirname, '../../client/dist');

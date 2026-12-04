@@ -7,6 +7,7 @@ import {
   normalizeOcrDescription,
   resolveOcrMatch,
 } from '../services/ocrCorrector.js';
+import { logAudit } from '../services/audit.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -183,6 +184,14 @@ router.post('/', async (req, res, next) => {
       ]
     );
 
+    await logAudit(req, {
+      clientId: created.client_id,
+      tableName: 'bank_transactions',
+      recordId: created.transaction_id,
+      action: 'INSERT',
+      newValues: { account: created.account, debit: created.debit, credit: created.credit, description: created.description },
+    });
+
     res.status(201).json(created);
   } catch (err) {
     next(err);
@@ -298,6 +307,15 @@ router.patch('/:id', async (req, res, next) => {
       }
     }
 
+    await logAudit(req, {
+      clientId: existing.client_id,
+      tableName: 'bank_transactions',
+      recordId: id,
+      action: 'UPDATE',
+      oldValues: { account: existing.account, status: existing.status, description: existing.description },
+      newValues: { account: updated.account, status: updated.status, description: updated.description },
+    });
+
     res.json({ ...updated, learned_rule: learnedRule, also_updated: alsoUpdated });
   } catch (err) {
     next(err);
@@ -347,6 +365,15 @@ router.delete('/client/:clientId', async (req, res, next) => {
       [clientId]
     );
     await dbClient.query('COMMIT');
+    await logAudit(req, {
+      clientId,
+      tableName: 'bank_transactions',
+      action: 'DELETE',
+      newValues: {
+        deleted_transactions: txRes.rowCount || 0,
+        deleted_batches: batchRes.rowCount || 0,
+      },
+    });
     res.json({
       deleted_transactions: txRes.rowCount || 0,
       deleted_batches: batchRes.rowCount || 0,
@@ -585,6 +612,13 @@ router.post('/import-csv', upload.single('file'), async (req, res) => {
     }
 
     await dbClient.query('COMMIT');
+    await logAudit(req, {
+      clientId,
+      tableName: 'import_batches',
+      recordId: batch.import_batch_id,
+      action: 'IMPORT',
+      newValues: { file_name: req.file.originalname, imported: parsedRows.length, auto_fixed: autoFixedCount },
+    });
     res.status(201).json({ batch, imported: parsedRows.length, auto_fixed: autoFixedCount });
   } catch (err) {
     await dbClient.query('ROLLBACK');

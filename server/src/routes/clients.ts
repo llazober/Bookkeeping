@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { logAudit } from '../services/audit.js';
 
 const router = Router();
 
@@ -106,6 +107,13 @@ router.post('/', async (req, res, next) => {
     }
 
     await dbClient.query('COMMIT');
+    await logAudit(req, {
+      clientId: created.client_id,
+      tableName: 'clients',
+      recordId: created.client_id,
+      action: 'INSERT',
+      newValues: { company_name: created.company_name, accounting_method },
+    });
     res.status(201).json(created);
   } catch (err) {
     await dbClient.query('ROLLBACK');

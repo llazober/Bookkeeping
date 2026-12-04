@@ -11,6 +11,7 @@ import type {
   BalanceSheetResponse,
   DescriptionCorrection,
   CsvPreviewResponse,
+  AuditLogResponse,
 } from '../types';
 
 const TOKEN_KEY = 'datalazo_auth_token';
@@ -94,6 +95,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, code, new_password }),
     }),
+  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
 
   // Clients
@@ -267,6 +269,27 @@ export const api = {
     if (params?.to) q.set('to', params.to);
     if (params?.groupBy) q.set('groupBy', params.groupBy);
     return request<BalanceSheetResponse>(`/api/reports/balance-sheet?${q.toString()}`);
+  },
+
+  // Audit Log
+  getAuditLog: (params?: {
+    scope?: 'all' | 'auth' | 'client';
+    clientId?: string;
+    action?: string;
+    search?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+  }) => {
+    const q = new URLSearchParams();
+    if (params?.scope) q.set('scope', params.scope);
+    if (params?.clientId) q.set('clientId', params.clientId);
+    if (params?.action) q.set('action', params.action);
+    if (params?.search) q.set('search', params.search);
+    if (params?.from) q.set('from', params.from);
+    if (params?.to) q.set('to', params.to);
+    if (params?.limit) q.set('limit', String(params.limit));
+    return request<AuditLogResponse>(`/api/audit?${q.toString()}`);
   },
 };
 

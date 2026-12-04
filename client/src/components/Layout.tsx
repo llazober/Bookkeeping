@@ -11,6 +11,7 @@ import {
   Database,
   Sparkles,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import type { AuthUser, Client, PageKey } from '../types';
 
@@ -35,12 +36,17 @@ const NAV_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<
   { key: 'reports', label: 'Financial Reports', icon: FileBarChart2 },
 ];
 
+const SECURITY_NAV_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'audit', label: 'Audit Log', icon: ShieldCheck },
+];
+
 const PAGE_TITLES: Record<PageKey, string> = {
   dashboard: 'Dashboard',
   accounts: 'Chart of Accounts',
   transactions: 'General Journal & Bank Transactions',
   corrections: 'OCR Auto-Fix Rules',
   reports: 'Financial Reports',
+  audit: 'Audit Log & Access Tracking',
 };
 
 export function Layout({
@@ -142,6 +148,28 @@ export function Layout({
             Accounting
           </div>
           {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+            const active = activePage === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onNavigate(key)}
+                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
+                  active
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+
+          <div className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Security
+          </div>
+          {SECURITY_NAV_ITEMS.map(({ key, label, icon: Icon }) => {
             const active = activePage === key;
             return (
               <button

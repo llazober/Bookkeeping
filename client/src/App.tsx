@@ -10,6 +10,7 @@ import { AccountsPage } from './pages/AccountsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { CorrectionsPage } from './pages/CorrectionsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { AuditLogPage } from './pages/AuditLogPage';
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -72,7 +73,12 @@ export default function App() {
     }
   }, [user]);
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await api.logout();
+    } catch {
+      // Ignore logout network error
+    }
     clearAuthToken();
     setUser(null);
     setClients([]);
@@ -103,7 +109,12 @@ export default function App() {
       onNavigate={setActivePage}
       dbConnected={dbConnected}
     >
-      {bootError ? (
+      {activePage === 'audit' ? (
+        <AuditLogPage
+          clientId={selectedClient?.client_id}
+          clientName={selectedClient?.company_name}
+        />
+      ) : bootError ? (
         <div className="mx-auto max-w-xl rounded-xl border border-rose-200 bg-white p-6 shadow-xs">
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />

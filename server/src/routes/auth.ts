@@ -8,6 +8,7 @@ import {
   verifyPassword,
 } from '../middleware/auth.js';
 import { sendVerificationEmail } from '../services/email.js';
+import { logAudit } from '../services/audit.js';
 
 const router = Router();
 
@@ -108,20 +109,47 @@ router.post('/login', async (req, res, next) => {
     );
 
     if (rows.length === 0) {
+      await logAudit(req, {
+        tableName: 'users',
+        action: 'LOGIN_FAILED',
+        newValues: { email: normalizedEmail, reason: 'user_not_found' },
+      });
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const user = rows[0];
     if (!user.is_active) {
+      await logAudit(req, {
+        userId: user.user_id,
+        tableName: 'users',
+        recordId: user.user_id,
+        action: 'LOGIN_FAILED',
+        newValues: { email: user.email, reason: 'account_inactive' },
+      });
       return res.status(403).json({ error: 'Account is inactive' });
     }
 
     const valid = verifyPassword(String(password), user.password_hash);
     if (!valid) {
+      await logAudit(req, {
+        userId: user.user_id,
+        tableName: 'users',
+        recordId: user.user_id,
+        action: 'LOGIN_FAILED',
+        newValues: { email: user.email, reason: 'invalid_password' },
+      });
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     await issueCode(String(user.user_id), user.email, user.full_name, 'login_2fa', 10);
+
+    await logAudit(req, {
+      userId: user.user_id,
+      tableName: 'users',
+      recordId: user.user_id,
+      action: 'LOGIN_2FA_SENT',
+      newValues: { email: user.email },
+    });
 
     const challengeToken = signChallengeToken(String(user.user_id), user.email);
     res.json({
@@ -179,6 +207,13 @@ router.post('/verify-2fa', async (req, res, next) => {
         'UPDATE auth_verification_codes SET attempts = attempts + 1 WHERE code_id = $1',
         [latest.code_id]
       );
+      await logAudit(req, {
+        userId: challenge.user_id,
+        tableName: 'users',
+        recordId: challenge.user_id,
+        action: 'LOGIN_FAILED',
+        newValues: { email: challenge.email, reason: 'invalid_2fa_code' },
+      });
       return res.status(401).json({ error: 'Invalid verification code' });
     }
 
@@ -201,6 +236,14 @@ router.post('/verify-2fa', async (req, res, next) => {
       email: user.email,
       role: user.role,
     };
+
+    await logAudit(req, {
+      userId: user.user_id,
+      tableName: 'users',
+      recordId: user.user_id,
+      action: 'LOGIN',
+      newValues: { email: user.email, role: user.role },
+    });
 
     const token = signAuthToken(safeUser);
     res.json({ token, user: safeUser });
@@ -335,10 +378,30 @@ router.post('/reset-password', async (req, res, next) => {
       [latest.code_id]
     );
 
+    await logAudit(req, {
+      userId,
+      tableName: 'users',
+      recordId: userId,
+      action: 'PASSWORD_RESET',
+      newValues: { email: normalizedEmail, status: 'completed' },
+    });
+
     res.json({ ok: true, message: 'Password updated successfully. You can now sign in.' });
   } catch (err) {
     next(err);
   }
+});
+
+// POST /api/auth/logout
+router.post('/logout', requireAuth, async (req, res) => {
+  await logAudit(req, {
+    userId: req.user?.user_id,
+    tableName: 'users',
+    recordId: req.user?.user_id,
+    action: 'LOGOUT',
+    newValues: { email: req.user?.email },
+  });
+  res.json({ ok: true });
 });
 
 // GET /api/auth/me

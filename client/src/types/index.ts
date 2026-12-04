@@ -243,5 +243,31 @@ export interface CsvPreviewResponse {
   }>;
 }
 
-export type PageKey = 'dashboard' | 'accounts' | 'transactions' | 'corrections' | 'reports';
+export interface AuditLogEntry {
+  audit_log_id: string;
+  client_id: string | null;
+  client_name: string | null;
+  user_id: string | null;
+  user_name: string | null;
+  user_email: string | null;
+  table_name: string;
+  record_id: string | null;
+  action: string;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface AuditLogResponse {
+  rows: AuditLogEntry[];
+  summary: {
+    total_events: number;
+    successful_logins: number;
+    failed_logins: number;
+    unique_ips: number;
+  };
+}
+
+export type PageKey = 'dashboard' | 'accounts' | 'transactions' | 'corrections' | 'reports' | 'audit';
 
