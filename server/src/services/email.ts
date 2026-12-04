@@ -6,7 +6,7 @@ export async function sendVerificationEmail(params: {
   expiresMinutes: number;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM || 'DataLazo Bookkeeping <onboarding@resend.dev>';
+  const from = process.env.RESEND_FROM || 'DataLazo Bookkeeping <no-reply@datalazo.net>';
 
   const isReset = params.purpose === 'password_reset';
   const subject = isReset
