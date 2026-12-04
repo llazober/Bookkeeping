@@ -269,5 +269,19 @@ export interface AuditLogResponse {
   };
 }
 
-export type PageKey = 'dashboard' | 'accounts' | 'transactions' | 'corrections' | 'reports' | 'audit';
+export interface ManagedUser {
+  user_id: string;
+  full_name: string;
+  email: string;
+  role: 'Administrator' | 'Bookkeeper' | 'Reviewer' | 'Client';
+  is_active: boolean;
+  created_at: string;
+  clients: Array<{
+    client_id: string;
+    company_name: string;
+    access_role: string;
+  }>;
+}
+
+export type PageKey = 'dashboard' | 'accounts' | 'transactions' | 'corrections' | 'reports' | 'users' | 'audit';
 

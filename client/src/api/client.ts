@@ -12,6 +12,7 @@ import type {
   DescriptionCorrection,
   CsvPreviewResponse,
   AuditLogResponse,
+  ManagedUser,
 } from '../types';
 
 const TOKEN_KEY = 'datalazo_auth_token';
@@ -291,5 +292,26 @@ export const api = {
     if (params?.limit) q.set('limit', String(params.limit));
     return request<AuditLogResponse>(`/api/audit?${q.toString()}`);
   },
+
+  // Users & Access (Administrator only)
+  getUsers: () => request<ManagedUser[]>('/api/users'),
+  createUser: (body: {
+    full_name: string;
+    email: string;
+    password: string;
+    role: string;
+    client_ids: string[];
+  }) => request<ManagedUser>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+  updateUser: (
+    id: string,
+    body: {
+      full_name?: string;
+      role?: string;
+      is_active?: boolean;
+      password?: string;
+      client_ids?: string[];
+    }
+  ) => request<ManagedUser>(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteUser: (id: string) => request<{ deleted: boolean }>(`/api/users/${id}`, { method: 'DELETE' }),
 };
 

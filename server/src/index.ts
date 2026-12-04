@@ -6,6 +6,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { pool } from './db.js';
 import { requireAuth } from './middleware/auth.js';
+import { requireAdmin, requireClientAccess, requireNonClient } from './middleware/authorize.js';
 import authRouter from './routes/auth.js';
 import clientsRouter from './routes/clients.js';
 import accountsRouter from './routes/accounts.js';
@@ -14,6 +15,7 @@ import dashboardRouter from './routes/dashboard.js';
 import reportsRouter from './routes/reports.js';
 import correctionsRouter from './routes/corrections.js';
 import auditRouter from './routes/audit.js';
+import usersRouter from './routes/users.js';
 
 dotenv.config();
 
@@ -40,14 +42,15 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api/auth', authRouter);
 
-// Protected API routes
+// Protected API routes (RBAC + company-scoped access)
 app.use('/api/clients', requireAuth, clientsRouter);
-app.use('/api/accounts', requireAuth, accountsRouter);
-app.use('/api/transactions', requireAuth, transactionsRouter);
-app.use('/api/dashboard', requireAuth, dashboardRouter);
-app.use('/api/reports', requireAuth, reportsRouter);
-app.use('/api/corrections', requireAuth, correctionsRouter);
-app.use('/api/audit', requireAuth, auditRouter);
+app.use('/api/dashboard', requireAuth, requireClientAccess('Viewer'), dashboardRouter);
+app.use('/api/reports', requireAuth, requireClientAccess('Viewer'), reportsRouter);
+app.use('/api/accounts', requireAuth, requireNonClient, requireClientAccess('Bookkeeper'), accountsRouter);
+app.use('/api/transactions', requireAuth, requireNonClient, requireClientAccess('Bookkeeper'), transactionsRouter);
+app.use('/api/corrections', requireAuth, requireNonClient, requireClientAccess('Bookkeeper'), correctionsRouter);
+app.use('/api/audit', requireAuth, requireAdmin, auditRouter);
+app.use('/api/users', requireAuth, requireAdmin, usersRouter);
 
 // Serve built React SPA in production (for Easypanel / Docker single-container deploy)
 const clientDist = path.resolve(__dirname, '../../client/dist');

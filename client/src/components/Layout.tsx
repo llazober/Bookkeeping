@@ -12,6 +12,7 @@ import {
   Sparkles,
   LogOut,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
 import type { AuthUser, Client, PageKey } from '../types';
 
@@ -28,15 +29,21 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+const ALL_NAV_ITEMS: Array<{
+  key: PageKey;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  clientAllowed?: boolean;
+}> = [
+  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, clientAllowed: true },
   { key: 'accounts', label: 'Chart of Accounts', icon: BookOpen },
   { key: 'transactions', label: 'GJ Transactions', icon: ArrowLeftRight },
   { key: 'corrections', label: 'OCR Auto-Fix Rules', icon: Sparkles },
-  { key: 'reports', label: 'Financial Reports', icon: FileBarChart2 },
+  { key: 'reports', label: 'Financial Reports', icon: FileBarChart2, clientAllowed: true },
 ];
 
-const SECURITY_NAV_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const ADMIN_NAV_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'users', label: 'Users & Access', icon: Users },
   { key: 'audit', label: 'Audit Log', icon: ShieldCheck },
 ];
 
@@ -46,6 +53,7 @@ const PAGE_TITLES: Record<PageKey, string> = {
   transactions: 'General Journal & Bank Transactions',
   corrections: 'OCR Auto-Fix Rules',
   reports: 'Financial Reports',
+  users: 'Users & Company Access',
   audit: 'Audit Log & Access Tracking',
 };
 
@@ -62,6 +70,14 @@ export function Layout({
   children,
 }: LayoutProps) {
   const [switcherOpen, setSwitcherOpen] = useState(false);
+
+  const isAdmin = user.role === 'Administrator';
+  const isClientOnly = user.role === 'Client' || user.role === 'Reviewer';
+  const canSwitchClients = isAdmin || clients.length > 1;
+
+  const visibleNavItems = isClientOnly
+    ? ALL_NAV_ITEMS.filter((item) => item.clientAllowed)
+    : ALL_NAV_ITEMS;
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#f4f6f9]">
@@ -80,16 +96,33 @@ export function Layout({
 
         {/* Client Switcher */}
         <div className="relative border-b border-white/10 p-3">
-          <button
-            type="button"
-            onClick={() => setSwitcherOpen((o) => !o)}
-            className="flex w-full items-center justify-between rounded-md bg-white/5 px-2.5 py-2 text-left text-xs transition hover:bg-white/10"
-          >
-            <div className="flex min-w-0 items-center gap-2">
+          {canSwitchClients ? (
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((o) => !o)}
+              className="flex w-full items-center justify-between rounded-md bg-white/5 px-2.5 py-2 text-left text-xs transition hover:bg-white/10"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <Building2 className="h-4 w-4 shrink-0 text-blue-400" />
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-white">
+                    {selectedClient ? selectedClient.company_name : 'Select Client'}
+                  </div>
+                  {selectedClient && (
+                    <div className="text-[10px] text-slate-400">
+                      {selectedClient.accounting_method || 'Cash'} · {selectedClient.currency_code || 'USD'}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            </button>
+          ) : (
+            <div className="flex w-full items-center gap-2 rounded-md bg-white/5 px-2.5 py-2 text-left text-xs">
               <Building2 className="h-4 w-4 shrink-0 text-blue-400" />
               <div className="min-w-0">
                 <div className="truncate font-medium text-white">
-                  {selectedClient ? selectedClient.company_name : 'Select Client'}
+                  {selectedClient ? selectedClient.company_name : 'No Company Assigned'}
                 </div>
                 {selectedClient && (
                   <div className="text-[10px] text-slate-400">
@@ -98,10 +131,9 @@ export function Layout({
                 )}
               </div>
             </div>
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-          </button>
+          )}
 
-          {switcherOpen && (
+          {switcherOpen && canSwitchClients && (
             <div className="absolute left-3 right-3 top-[66px] z-40 rounded-lg border border-slate-700 bg-[#1f2937] py-1 shadow-xl">
               <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Clients ({clients.length})
@@ -125,19 +157,21 @@ export function Layout({
                   );
                 })}
               </div>
-              <div className="mt-1 border-t border-slate-700 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSwitcherOpen(false);
-                    onOpenNewClient();
-                  }}
-                  className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-blue-400 hover:bg-white/10"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  New Client
-                </button>
-              </div>
+              {isAdmin && (
+                <div className="mt-1 border-t border-slate-700 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSwitcherOpen(false);
+                      onOpenNewClient();
+                    }}
+                    className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-blue-400 hover:bg-white/10"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    New Client
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -147,7 +181,7 @@ export function Layout({
           <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Accounting
           </div>
-          {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+          {visibleNavItems.map(({ key, label, icon: Icon }) => {
             const active = activePage === key;
             return (
               <button
@@ -166,27 +200,31 @@ export function Layout({
             );
           })}
 
-          <div className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Security
-          </div>
-          {SECURITY_NAV_ITEMS.map(({ key, label, icon: Icon }) => {
-            const active = activePage === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onNavigate(key)}
-                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
-                  active
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
+          {isAdmin && (
+            <>
+              <div className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Security
+              </div>
+              {ADMIN_NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+                const active = activePage === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => onNavigate(key)}
+                    className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
+                      active
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </nav>
 
         {/* Footer User & DB status */}
@@ -194,7 +232,9 @@ export function Layout({
           <div className="flex items-center justify-between gap-2 rounded-md bg-white/5 px-2.5 py-2">
             <div className="min-w-0">
               <div className="truncate font-medium text-slate-200">{user.full_name}</div>
-              <div className="truncate text-[10px] text-slate-400">{user.email}</div>
+              <div className="truncate text-[10px] text-slate-400">
+                {user.role} · {user.email}
+              </div>
             </div>
             <button
               type="button"
@@ -228,14 +268,14 @@ export function Layout({
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
           <div className="flex items-center gap-3">
             <h1 className="text-base font-semibold text-slate-900">{PAGE_TITLES[activePage]}</h1>
-            {selectedClient && (
+            {selectedClient && activePage !== 'users' && activePage !== 'audit' && (
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
                 {selectedClient.company_name}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">
-            {selectedClient && (
+            {selectedClient && !isClientOnly && (
               <>
                 <span>{selectedClient.account_count} accounts</span>
                 <span>·</span>
@@ -251,4 +291,3 @@ export function Layout({
     </div>
   );
 }
-

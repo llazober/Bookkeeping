@@ -10,6 +10,7 @@ import { AccountsPage } from './pages/AccountsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { CorrectionsPage } from './pages/CorrectionsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { UsersPage } from './pages/UsersPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
       setUser(null);
       setClients([]);
       setSelectedClient(null);
+      setActivePage('dashboard');
     });
 
     const token = getAuthToken();
@@ -69,6 +71,7 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
+      setActivePage('dashboard');
       loadClients();
     }
   }, [user]);
@@ -83,6 +86,7 @@ export default function App() {
     setUser(null);
     setClients([]);
     setSelectedClient(null);
+    setActivePage('dashboard');
   }
 
   if (checkingAuth) {
@@ -97,6 +101,15 @@ export default function App() {
     return <LoginPage onLogin={(loggedInUser) => setUser(loggedInUser)} />;
   }
 
+  const isAdmin = user.role === 'Administrator';
+  const isClientOnly = user.role === 'Client' || user.role === 'Reviewer';
+
+  function handleNavigate(page: PageKey) {
+    if (isClientOnly && page !== 'dashboard' && page !== 'reports') return;
+    if (!isAdmin && (page === 'users' || page === 'audit')) return;
+    setActivePage(page);
+  }
+
   return (
     <Layout
       user={user}
@@ -104,12 +117,14 @@ export default function App() {
       clients={clients}
       selectedClient={selectedClient}
       onSelectClient={(c) => setSelectedClient(c)}
-      onOpenNewClient={() => setNewClientOpen(true)}
+      onOpenNewClient={() => isAdmin && setNewClientOpen(true)}
       activePage={activePage}
-      onNavigate={setActivePage}
+      onNavigate={handleNavigate}
       dbConnected={dbConnected}
     >
-      {activePage === 'audit' ? (
+      {isAdmin && activePage === 'users' ? (
+        <UsersPage clients={clients} currentUserId={user.user_id} />
+      ) : isAdmin && activePage === 'audit' ? (
         <AuditLogPage
           clientId={selectedClient?.client_id}
           clientName={selectedClient?.company_name}
@@ -133,37 +148,47 @@ export default function App() {
         </div>
       ) : !selectedClient ? (
         <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <h2 className="text-sm font-semibold text-slate-900">No Clients Yet</h2>
+          <h2 className="text-sm font-semibold text-slate-900">
+            {isAdmin ? 'No Clients Yet' : 'No Company Assigned'}
+          </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Create your first client to start managing its Chart of Accounts and GJ transactions.
+            {isAdmin
+              ? 'Create your first client to start managing its Chart of Accounts and GJ transactions.'
+              : 'Your account does not have a company assigned yet. Please contact your administrator.'}
           </p>
-          <button
-            onClick={() => setNewClientOpen(true)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4" />
-            Create Client
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setNewClientOpen(true)}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" />
+              Create Client
+            </button>
+          )}
         </div>
       ) : (
         <>
           {activePage === 'dashboard' && (
-            <DashboardPage clientId={selectedClient.client_id} onNavigate={setActivePage} />
+            <DashboardPage
+              clientId={selectedClient.client_id}
+              onNavigate={handleNavigate}
+              canViewTransactions={!isClientOnly}
+            />
           )}
-          {activePage === 'accounts' && (
+          {!isClientOnly && activePage === 'accounts' && (
             <AccountsPage
               clientId={selectedClient.client_id}
               onDataChanged={() => loadClients(selectedClient.client_id)}
             />
           )}
-          {activePage === 'transactions' && (
+          {!isClientOnly && activePage === 'transactions' && (
             <TransactionsPage
               clientId={selectedClient.client_id}
               clientName={selectedClient.company_name}
               onDataChanged={() => loadClients(selectedClient.client_id)}
             />
           )}
-          {activePage === 'corrections' && (
+          {!isClientOnly && activePage === 'corrections' && (
             <CorrectionsPage
               clientId={selectedClient.client_id}
               clientName={selectedClient.company_name}
@@ -178,7 +203,7 @@ export default function App() {
         </>
       )}
 
-      {newClientOpen && (
+      {isAdmin && newClientOpen && (
         <NewClientModal
           onClose={() => setNewClientOpen(false)}
           onCreated={(created) => {

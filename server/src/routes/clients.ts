@@ -1,41 +1,72 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { logAudit } from '../services/audit.js';
+import { requireAdmin } from '../middleware/authorize.js';
 
 const router = Router();
 
-// GET /api/clients - List all clients with settings & counts
-router.get('/', async (_req, res, next) => {
+// GET /api/clients - Administrators see all clients; other users see only assigned clients
+router.get('/', async (req, res, next) => {
   try {
-    const { rows } = await pool.query(`
-      SELECT
-        c.client_id,
-        c.company_name,
-        c.legal_name,
-        c.ein,
-        c.city,
-        c.state,
-        c.email,
-        c.phone,
-        c.fiscal_year_start_month,
-        c.is_active,
-        c.created_at,
-        cs.accounting_method,
-        cs.currency_code,
-        (SELECT COUNT(*)::int FROM client_accounts ca WHERE ca.client_id = c.client_id) AS account_count,
-        (SELECT COUNT(*)::int FROM bank_transactions bt WHERE bt.client_id = c.client_id) AS transaction_count
-      FROM clients c
-      LEFT JOIN client_settings cs ON cs.client_id = c.client_id
-      ORDER BY c.company_name ASC
-    `);
+    const isAdmin = req.user?.role === 'Administrator';
+    const userId = req.user?.user_id ? Number(req.user.user_id) : 0;
+
+    const { rows } = isAdmin
+      ? await pool.query(`
+          SELECT
+            c.client_id,
+            c.company_name,
+            c.legal_name,
+            c.ein,
+            c.city,
+            c.state,
+            c.email,
+            c.phone,
+            c.fiscal_year_start_month,
+            c.is_active,
+            c.created_at,
+            cs.accounting_method,
+            cs.currency_code,
+            (SELECT COUNT(*)::int FROM client_accounts ca WHERE ca.client_id = c.client_id) AS account_count,
+            (SELECT COUNT(*)::int FROM bank_transactions bt WHERE bt.client_id = c.client_id) AS transaction_count
+          FROM clients c
+          LEFT JOIN client_settings cs ON cs.client_id = c.client_id
+          ORDER BY c.company_name ASC
+        `)
+      : await pool.query(
+          `SELECT
+            c.client_id,
+            c.company_name,
+            c.legal_name,
+            c.ein,
+            c.city,
+            c.state,
+            c.email,
+            c.phone,
+            c.fiscal_year_start_month,
+            c.is_active,
+            c.created_at,
+            cs.accounting_method,
+            cs.currency_code,
+            uca.access_role,
+            (SELECT COUNT(*)::int FROM client_accounts ca WHERE ca.client_id = c.client_id) AS account_count,
+            (SELECT COUNT(*)::int FROM bank_transactions bt WHERE bt.client_id = c.client_id) AS transaction_count
+          FROM clients c
+          JOIN user_client_access uca
+            ON uca.client_id = c.client_id AND uca.user_id = $1
+          LEFT JOIN client_settings cs ON cs.client_id = c.client_id
+          WHERE c.is_active = TRUE
+          ORDER BY c.company_name ASC`,
+          [userId]
+        );
     res.json(rows);
   } catch (err) {
     next(err);
   }
 });
 
-// POST /api/clients - Create client + default settings + copy COA template
-router.post('/', async (req, res, next) => {
+// POST /api/clients - Create client (Administrator only)
+router.post('/', requireAdmin, async (req, res, next) => {
   const {
     company_name,
     legal_name,

@@ -23,9 +23,10 @@ import { formatCurrency, formatMoneyOrZero, statusBadgeClass } from '../utils/fo
 interface DashboardPageProps {
   clientId: string;
   onNavigate: (page: PageKey) => void;
+  canViewTransactions?: boolean;
 }
 
-export function DashboardPage({ clientId, onNavigate }: DashboardPageProps) {
+export function DashboardPage({ clientId, onNavigate, canViewTransactions = true }: DashboardPageProps) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -242,13 +243,15 @@ export function DashboardPage({ clientId, onNavigate }: DashboardPageProps) {
       <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <h2 className="text-sm font-semibold text-slate-900">Recent GJ Transactions</h2>
-          <button
-            onClick={() => onNavigate('transactions')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
-          >
-            View all
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          {canViewTransactions && (
+            <button
+              onClick={() => onNavigate('transactions')}
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+            >
+              View all
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
