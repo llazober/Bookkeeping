@@ -36,13 +36,13 @@ const ALL_NAV_ITEMS: Array<{
   icon: React.ComponentType<{ className?: string }>;
   clientAllowed?: boolean;
 }> = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, clientAllowed: true },
-  { key: 'accounts', label: 'Chart of Accounts', icon: BookOpen },
-  { key: 'transactions', label: 'GJ Transactions', icon: ArrowLeftRight },
-  { key: 'corrections', label: 'OCR Auto-Fix Rules', icon: Sparkles },
-  { key: 'reports', label: 'Financial Reports', icon: FileBarChart2, clientAllowed: true },
-  { key: 'email-reports', label: 'Email Reports', icon: Mail },
-];
+    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, clientAllowed: true },
+    { key: 'accounts', label: 'Chart of Accounts', icon: BookOpen },
+    { key: 'transactions', label: 'GJ Transactions', icon: ArrowLeftRight },
+    { key: 'corrections', label: 'OCR Auto-Fix Rules', icon: Sparkles },
+    { key: 'reports', label: 'Financial Reports', icon: FileBarChart2, clientAllowed: true },
+    { key: 'email-reports', label: 'Email Reports', icon: Mail },
+  ];
 
 const ADMIN_NAV_ITEMS: Array<{ key: PageKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'users', label: 'Users & Access', icon: Users },
@@ -83,9 +83,9 @@ export function Layout({
     : ALL_NAV_ITEMS;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f4f6f9]">
+    <div className="print-container flex h-screen overflow-hidden bg-[#f4f6f9]">
       {/* Bigcapital-inspired dark sidebar */}
-      <aside className="flex w-60 shrink-0 flex-col bg-[#18202c] text-slate-200 select-none">
+      <aside className="no-print flex w-60 shrink-0 flex-col bg-[#18202c] text-slate-200 select-none">
         {/* Brand */}
         <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-4">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white shadow-sm">
@@ -191,11 +191,10 @@ export function Layout({
                 key={key}
                 type="button"
                 onClick={() => onNavigate(key)}
-                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
-                  active
+                className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${active
                     ? 'bg-blue-600 text-white shadow-sm'
                     : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                }`}
+                  }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span>{label}</span>
@@ -215,11 +214,10 @@ export function Layout({
                     key={key}
                     type="button"
                     onClick={() => onNavigate(key)}
-                    className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${
-                      active
+                    className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${active
                         ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                    }`}
+                      }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span>{label}</span>
@@ -252,13 +250,12 @@ export function Layout({
             <Database className="h-3.5 w-3.5" />
             <span>PostgreSQL</span>
             <span
-              className={`ml-auto inline-block h-2 w-2 rounded-full ${
-                dbConnected === true
+              className={`ml-auto inline-block h-2 w-2 rounded-full ${dbConnected === true
                   ? 'bg-emerald-400'
                   : dbConnected === false
-                  ? 'bg-rose-500'
-                  : 'bg-amber-400'
-              }`}
+                    ? 'bg-rose-500'
+                    : 'bg-amber-400'
+                }`}
               title={dbConnected ? 'Connected' : 'Disconnected'}
             />
           </div>
@@ -266,9 +263,9 @@ export function Layout({
       </aside>
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="print-container flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top Bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
+        <header className="no-print flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
           <div className="flex items-center gap-3">
             <h1 className="text-base font-semibold text-slate-900">{PAGE_TITLES[activePage]}</h1>
             {selectedClient && activePage !== 'users' && activePage !== 'audit' && (
@@ -289,7 +286,7 @@ export function Layout({
         </header>
 
         {/* Scrollable Workspace */}
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="print-main flex-1 overflow-y-auto p-6">{children}</main>
       </div>
     </div>
   );

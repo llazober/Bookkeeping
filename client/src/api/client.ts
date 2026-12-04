@@ -273,6 +273,34 @@ export const api = {
     if (params?.groupBy) q.set('groupBy', params.groupBy);
     return request<BalanceSheetResponse>(`/api/reports/balance-sheet?${q.toString()}`);
   },
+  downloadReportPdf: async (
+    clientId: string,
+    report: 'trial-balance' | 'profit-loss' | 'profit-loss-detail' | 'balance-sheet',
+    params?: { from?: string; to?: string; groupBy?: ReportGroupBy }
+  ) => {
+    const q = new URLSearchParams({ clientId, report });
+    if (params?.from) q.set('from', params.from);
+    if (params?.to) q.set('to', params.to);
+    if (params?.groupBy) q.set('groupBy', params.groupBy);
+    const token = getAuthToken();
+    const res = await fetch(`/api/reports/pdf?${q.toString()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Failed to generate PDF (${res.status})`);
+    }
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') || '';
+    const match = disp.match(/filename="([^"]+)"/);
+    const filename = match ? match[1] : `${report}.pdf`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
 
   // Audit Log
   getAuditLog: (params?: {

@@ -13,3 +13,26 @@
   }
 }
 
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-container {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+  .print-main {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}
+
