@@ -31,7 +31,7 @@ router.post('/upload', upload.single('file'), async (req, res, next) => {
     }
 
     const { rows: [clientRow] } = await pool.query(
-      'SELECT client_id, company_name, cust_id FROM clients WHERE client_id = $1',
+      'SELECT client_id, company_name, cust_id, email FROM clients WHERE client_id = $1',
       [clientId]
     );
     if (!clientRow) {
@@ -43,6 +43,8 @@ router.post('/upload', upload.single('file'), async (req, res, next) => {
       });
     }
 
+    const uploaderEmail = req.user?.email || clientRow.email || '';
+
     const crmFormData = new FormData();
     const blob = new Blob([new Uint8Array(req.file.buffer)], {
       type: req.file.mimetype || 'application/octet-stream',
@@ -50,6 +52,9 @@ router.post('/upload', upload.single('file'), async (req, res, next) => {
     crmFormData.append('file', blob, req.file.originalname);
     crmFormData.append('customer_id', clientRow.cust_id);
     crmFormData.append('subfolder', 'Inbox');
+    if (uploaderEmail) {
+      crmFormData.append('email', uploaderEmail);
+    }
 
     const crmRes = await fetch(CRM_UPLOAD_URL, {
       method: 'POST',
@@ -65,7 +70,7 @@ router.post('/upload', upload.single('file'), async (req, res, next) => {
       const errText = await crmRes.text().catch(() => '');
       console.error('CRM upload rejected:', crmRes.status, errText.slice(0, 500));
       const cleanErr = errText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
-      return res.status(502).json({
+      return res.status(422).json({
         error: `CRM Upload Rejected (${crmRes.status}): ${cleanErr || 'Upload failed'}`,
       });
     }
