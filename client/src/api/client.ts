@@ -52,13 +52,23 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
     headers: mergedHeaders,
   });
-  const data = await res.json().catch(() => ({}));
+  const rawText = await res.text().catch(() => '');
+  let data: Record<string, unknown> = {};
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    data = {};
+  }
   if (res.status === 401 && !url.includes('/api/auth/')) {
     clearAuthToken();
     unauthorizedHandler?.();
   }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const cleanText = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const errMsg =
+      (typeof data.error === 'string' && data.error) ||
+      (cleanText ? `Request failed (${res.status}): ${cleanText}` : `Request failed (${res.status})`);
+    throw new Error(errMsg);
   }
   return data as T;
 }

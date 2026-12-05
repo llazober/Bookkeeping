@@ -53,13 +53,20 @@ router.post('/upload', upload.single('file'), async (req, res, next) => {
 
     const crmRes = await fetch(CRM_UPLOAD_URL, {
       method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'VRT-Services-Bookkeeping/1.0',
+      },
       body: crmFormData,
+      signal: AbortSignal.timeout(120_000),
     });
 
     if (!crmRes.ok) {
       const errText = await crmRes.text().catch(() => '');
+      console.error('CRM upload rejected:', crmRes.status, errText.slice(0, 500));
+      const cleanErr = errText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
       return res.status(502).json({
-        error: `CRM Upload Rejected (${crmRes.status}): ${errText || 'Upload failed'}`,
+        error: `CRM Upload Rejected (${crmRes.status}): ${cleanErr || 'Upload failed'}`,
       });
     }
 
