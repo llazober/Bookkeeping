@@ -34,9 +34,10 @@ export function UploadDocumentsPage({
   const [results, setResults] = useState<UploadResultItem[] | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Admin inline cust_id edit
+  // Admin inline cust_id + CRM email edit
   const [editingCustId, setEditingCustId] = useState(false);
   const [custIdInput, setCustIdInput] = useState(client.cust_id || '');
+  const [crmEmailInput, setCrmEmailInput] = useState(client.email || '');
   const [savingCustId, setSavingCustId] = useState(false);
 
   function addFiles(list: FileList | null) {
@@ -52,11 +53,14 @@ export function UploadDocumentsPage({
   async function handleSaveCustId() {
     setSavingCustId(true);
     try {
-      await api.updateClient(client.client_id, { cust_id: custIdInput.trim() || null });
+      await api.updateClient(client.client_id, {
+        cust_id: custIdInput.trim() || null,
+        email: crmEmailInput.trim(),
+      });
       setEditingCustId(false);
       onClientUpdated();
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'Failed to update Customer ID');
+      window.alert(err instanceof Error ? err.message : 'Failed to update client CRM settings');
     } finally {
       setSavingCustId(false);
     }
@@ -108,22 +112,31 @@ export function UploadDocumentsPage({
           </div>
         </div>
 
-        {/* Customer ID Badge / Admin Inline Edit */}
+        {/* Customer ID & CRM Email Badge / Admin Inline Edit */}
         <div className="flex items-center gap-2">
           {editingCustId ? (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <input
                 type="text"
                 value={custIdInput}
                 onChange={(e) => setCustIdInput(e.target.value)}
                 placeholder="CUST-4059"
                 className="w-28 rounded border border-blue-400 px-2 py-1 font-mono-num text-xs focus:outline-none"
+                title="CRM Customer ID"
+              />
+              <input
+                type="email"
+                value={crmEmailInput}
+                onChange={(e) => setCrmEmailInput(e.target.value)}
+                placeholder="CRM registered email"
+                className="w-52 rounded border border-blue-400 px-2 py-1 text-xs focus:outline-none"
+                title="Client CRM Registered Email"
               />
               <button
                 onClick={handleSaveCustId}
                 disabled={savingCustId}
                 className="rounded bg-blue-600 p-1 text-white hover:bg-blue-700"
-                title="Save Customer ID"
+                title="Save CRM settings"
               >
                 <Check className="h-3.5 w-3.5" />
               </button>
@@ -146,14 +159,20 @@ export function UploadDocumentsPage({
               >
                 {client.cust_id || 'No Customer ID'}
               </span>
+              {client.email && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
+                  {client.email}
+                </span>
+              )}
               {isAdmin && (
                 <button
                   onClick={() => {
                     setCustIdInput(client.cust_id || '');
+                    setCrmEmailInput(client.email || '');
                     setEditingCustId(true);
                   }}
                   className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  title="Edit Customer ID"
+                  title="Edit Customer ID & CRM Registered Email"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>

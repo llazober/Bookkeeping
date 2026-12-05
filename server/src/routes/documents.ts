@@ -43,7 +43,8 @@ router.post('/upload', upload.single('file'), async (req, res, next) => {
       });
     }
 
-    const uploaderEmail = req.user?.email || clientRow.email || '';
+    // Prefer the client's CRM-registered email so Administrators can upload on behalf of any client
+    const uploaderEmail = clientRow.email || req.user?.email || '';
 
     const crmFormData = new FormData();
     const blob = new Blob([new Uint8Array(req.file.buffer)], {
