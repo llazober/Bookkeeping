@@ -17,6 +17,7 @@ router.get('/', async (req, res, next) => {
             c.client_id,
             c.company_name,
             c.legal_name,
+            c.cust_id,
             c.ein,
             c.city,
             c.state,
@@ -38,6 +39,7 @@ router.get('/', async (req, res, next) => {
             c.client_id,
             c.company_name,
             c.legal_name,
+            c.cust_id,
             c.ein,
             c.city,
             c.state,
@@ -70,6 +72,7 @@ router.post('/', requireAdmin, async (req, res, next) => {
   const {
     company_name,
     legal_name,
+    cust_id,
     ein,
     email,
     phone,
@@ -88,12 +91,13 @@ router.post('/', requireAdmin, async (req, res, next) => {
     await dbClient.query('BEGIN');
 
     const { rows: [created] } = await dbClient.query(
-      `INSERT INTO clients (company_name, legal_name, ein, email, phone, fiscal_year_start_month, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+      `INSERT INTO clients (company_name, legal_name, cust_id, ein, email, phone, fiscal_year_start_month, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
        RETURNING *`,
       [
         String(company_name).trim(),
         legal_name ? String(legal_name).trim() : String(company_name).trim(),
+        cust_id ? String(cust_id).trim() : null,
         ein || null,
         email || null,
         phone || null,
@@ -151,6 +155,47 @@ router.post('/', requireAdmin, async (req, res, next) => {
     next(err);
   } finally {
     dbClient.release();
+  }
+});
+
+// PATCH /api/clients/:id - Update client metadata (e.g. cust_id) - Administrator only
+router.patch('/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { cust_id, company_name, email } = req.body;
+    const hasCustId = Object.prototype.hasOwnProperty.call(req.body, 'cust_id');
+
+    const { rows: [updated] } = await pool.query(
+      `UPDATE clients
+       SET
+         cust_id = CASE WHEN $2::boolean THEN $3 ELSE cust_id END,
+         company_name = COALESCE($4, company_name),
+         email = COALESCE($5, email),
+         updated_at = CURRENT_TIMESTAMP
+       WHERE client_id = $1
+       RETURNING *`,
+      [
+        id,
+        hasCustId,
+        hasCustId && cust_id ? String(cust_id).trim() : null,
+        company_name !== undefined ? String(company_name).trim() : null,
+        email !== undefined ? String(email).trim() : null,
+      ]
+    );
+
+    if (!updated) return res.status(404).json({ error: 'Client not found' });
+
+    await logAudit(req, {
+      clientId: id,
+      tableName: 'clients',
+      recordId: id,
+      action: 'UPDATE',
+      newValues: { cust_id: updated.cust_id, company_name: updated.company_name },
+    });
+
+    res.json(updated);
+  } catch (err) {
+    next(err);
   }
 });
 

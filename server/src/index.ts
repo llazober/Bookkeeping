@@ -19,6 +19,7 @@ import correctionsRouter from './routes/corrections.js';
 import auditRouter from './routes/audit.js';
 import usersRouter from './routes/users.js';
 import reportEmailsRouter from './routes/reportEmails.js';
+import documentsRouter from './routes/documents.js';
 
 dotenv.config();
 
@@ -113,6 +114,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/clients', requireAuth, clientsRouter);
 app.use('/api/dashboard', requireAuth, requireClientAccess('Viewer'), dashboardRouter);
 app.use('/api/reports', requireAuth, requireClientAccess('Viewer'), reportsRouter);
+app.use('/api/documents', requireAuth, documentsRouter);
 app.use('/api/accounts', requireAuth, requireNonClient, requireClientAccess('Bookkeeper'), accountsRouter);
 app.use('/api/transactions', requireAuth, requireNonClient, requireClientAccess('Bookkeeper'), transactionsRouter);
 app.use('/api/corrections', requireAuth, requireNonClient, requireClientAccess('Bookkeeper'), correctionsRouter);

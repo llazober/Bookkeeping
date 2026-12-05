@@ -9,6 +9,7 @@ export interface Client {
   client_id: string;
   company_name: string;
   legal_name: string | null;
+  cust_id?: string | null;
   ein: string | null;
   city: string | null;
   state: string | null;
@@ -312,6 +313,7 @@ export type PageKey =
   | 'transactions'
   | 'corrections'
   | 'reports'
+  | 'upload'
   | 'email-reports'
   | 'users'
   | 'audit';

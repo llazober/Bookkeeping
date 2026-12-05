@@ -10,6 +10,7 @@ import { AccountsPage } from './pages/AccountsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { CorrectionsPage } from './pages/CorrectionsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { UploadDocumentsPage } from './pages/UploadDocumentsPage';
 import { EmailReportsPage } from './pages/EmailReportsPage';
 import { UsersPage } from './pages/UsersPage';
 import { AuditLogPage } from './pages/AuditLogPage';
@@ -106,7 +107,7 @@ export default function App() {
   const isClientOnly = user.role === 'Client' || user.role === 'Reviewer';
 
   function handleNavigate(page: PageKey) {
-    if (isClientOnly && page !== 'dashboard' && page !== 'reports') return;
+    if (isClientOnly && page !== 'dashboard' && page !== 'reports' && page !== 'upload') return;
     if (!isAdmin && (page === 'users' || page === 'audit')) return;
     setActivePage(page);
   }
@@ -201,6 +202,13 @@ export default function App() {
             <ReportsPage
               clientId={selectedClient.client_id}
               clientName={selectedClient.company_name}
+            />
+          )}
+          {activePage === 'upload' && (
+            <UploadDocumentsPage
+              client={selectedClient}
+              isAdmin={isAdmin}
+              onClientUpdated={() => loadClients(selectedClient.client_id)}
             />
           )}
         </>

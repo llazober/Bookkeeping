@@ -106,11 +106,25 @@ export const api = {
   createClient: (body: {
     company_name: string;
     legal_name?: string;
+    cust_id?: string;
     ein?: string;
     email?: string;
     accounting_method?: string;
     seed_coa?: boolean;
   }) => request<Client>('/api/clients', { method: 'POST', body: JSON.stringify(body) }),
+  updateClient: (id: string, body: { cust_id?: string | null; company_name?: string; email?: string }) =>
+    request<Client>(`/api/clients/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+
+  // Document Upload (CRM Portal Proxy)
+  uploadDocument: (clientId: string, file: File) => {
+    const form = new FormData();
+    form.append('clientId', clientId);
+    form.append('file', file);
+    return request<{ ok: boolean; file_name: string; customer_id: string }>('/api/documents/upload', {
+      method: 'POST',
+      body: form,
+    });
+  },
 
   // Accounts
   getAccounts: (clientId: string, params?: { search?: string; type?: string; activeOnly?: boolean }) => {

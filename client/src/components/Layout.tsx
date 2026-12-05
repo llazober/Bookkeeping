@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Users,
   Mail,
+  UploadCloud,
 } from 'lucide-react';
 import type { AuthUser, Client, PageKey } from '../types';
 
@@ -41,6 +42,7 @@ const ALL_NAV_ITEMS: Array<{
     { key: 'transactions', label: 'GJ Transactions', icon: ArrowLeftRight },
     { key: 'corrections', label: 'OCR Auto-Fix Rules', icon: Sparkles },
     { key: 'reports', label: 'Financial Reports', icon: FileBarChart2, clientAllowed: true },
+    { key: 'upload', label: 'Upload Documents', icon: UploadCloud, clientAllowed: true },
     { key: 'email-reports', label: 'Email Reports', icon: Mail },
   ];
 
@@ -55,6 +57,7 @@ const PAGE_TITLES: Record<PageKey, string> = {
   transactions: 'General Journal & Bank Transactions',
   corrections: 'OCR Auto-Fix Rules',
   reports: 'Financial Reports',
+  upload: 'Upload Documents',
   'email-reports': 'Monthly Report Emails',
   users: 'Users & Company Access',
   audit: 'Audit Log & Access Tracking',

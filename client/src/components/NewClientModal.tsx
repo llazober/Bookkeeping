@@ -11,6 +11,7 @@ interface NewClientModalProps {
 export function NewClientModal({ onClose, onCreated }: NewClientModalProps) {
   const [companyName, setCompanyName] = useState('');
   const [legalName, setLegalName] = useState('');
+  const [custId, setCustId] = useState('');
   const [ein, setEin] = useState('');
   const [email, setEmail] = useState('');
   const [accountingMethod, setAccountingMethod] = useState('Cash');
@@ -27,6 +28,7 @@ export function NewClientModal({ onClose, onCreated }: NewClientModalProps) {
       const created = await api.createClient({
         company_name: companyName.trim(),
         legal_name: legalName.trim() || undefined,
+        cust_id: custId.trim() || undefined,
         ein: ein.trim() || undefined,
         email: email.trim() || undefined,
         accounting_method: accountingMethod,
@@ -66,6 +68,19 @@ export function NewClientModal({ onClose, onCreated }: NewClientModalProps) {
               onChange={(e) => setCompanyName(e.target.value)}
               placeholder="e.g. Acme Holdings LLC"
               className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              CRM Customer ID <span className="font-normal text-slate-400">(for Document Upload)</span>
+            </label>
+            <input
+              type="text"
+              value={custId}
+              onChange={(e) => setCustId(e.target.value)}
+              placeholder="e.g. CUST-4062"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono-num focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
