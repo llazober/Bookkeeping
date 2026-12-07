@@ -441,9 +441,9 @@ router.post('/import-csv', upload.single('file'), async (req, res) => {
       const debitRaw = r['debit'] ?? '';
       const creditRaw = r['credit'] ?? '';
       const type = (r['type'] || r['transaction_type'] || 'GJ').trim() || 'GJ';
-      const entityCode = (r['entity code'] || r['entity_code'] || '').trim() || null;
-      const description = (r['description'] || r['memo'] || '').trim() || null;
-      const reference = (r['reference'] || r['ref'] || '').trim() || null;
+      const entityCode = (r['entity code'] || r['entity_code'] || '').trim().slice(0, 150) || null;
+      const description = (r['description'] || r['memo'] || '').trim().slice(0, 1000) || null;
+      const reference = (r['reference'] || r['ref'] || '').trim().slice(0, 255) || null;
 
       if (!account) throw new Error(`Row ${idx + 2}: missing Account`);
       if (!dateRaw) throw new Error(`Row ${idx + 2}: missing Date`);
