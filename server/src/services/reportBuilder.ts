@@ -110,7 +110,11 @@ export async function buildProfitLoss(clientId: number, from = '', to = '', grou
       COUNT(bt.transaction_id)::int AS tx_count,
       COALESCE(SUM(COALESCE(bt.debit, 0)), 0)::numeric(18,2) AS total_debit,
       COALESCE(SUM(COALESCE(bt.credit, 0)), 0)::numeric(18,2) AS total_credit,
-      (COALESCE(SUM(COALESCE(bt.credit, 0)), 0) - COALESCE(SUM(COALESCE(bt.debit, 0)), 0))::numeric(18,2) AS credit_minus_debit
+      CASE
+        WHEN ca.account_type = 'Income'
+          THEN (COALESCE(SUM(COALESCE(bt.debit, 0)), 0) - COALESCE(SUM(COALESCE(bt.credit, 0)), 0))
+        ELSE (COALESCE(SUM(COALESCE(bt.credit, 0)), 0) - COALESCE(SUM(COALESCE(bt.debit, 0)), 0))
+      END::numeric(18,2) AS signed_amount
     FROM client_accounts ca
     JOIN bank_transactions bt
       ON bt.client_id = ca.client_id
@@ -143,7 +147,7 @@ export async function buildProfitLoss(clientId: number, from = '', to = '', grou
     const pKey = String(r.period_key);
     if (groupBy !== 'total') periodKeysSet.add(pKey);
 
-    const amt = Number(r.credit_minus_debit);
+    const amt = Number(r.signed_amount);
     let acc = accountMap.get(r.account_number);
     if (!acc) {
       acc = {
@@ -252,7 +256,11 @@ export async function buildProfitLossDetail(clientId: number, from = '', to = ''
       ca.account_type,
       COALESCE(bt.debit, 0)::numeric(18,2) AS debit,
       COALESCE(bt.credit, 0)::numeric(18,2) AS credit,
-      (COALESCE(bt.credit, 0) - COALESCE(bt.debit, 0))::numeric(18,2) AS amount
+      CASE
+        WHEN ca.account_type = 'Income'
+          THEN (COALESCE(bt.debit, 0) - COALESCE(bt.credit, 0))
+        ELSE (COALESCE(bt.credit, 0) - COALESCE(bt.debit, 0))
+      END::numeric(18,2) AS amount
     FROM bank_transactions bt
     JOIN client_accounts ca
       ON ca.client_id = bt.client_id
@@ -399,8 +407,7 @@ export async function buildBalanceSheet(clientId: number, from = '', to = '', gr
     const credit = Number(r.total_credit);
 
     if (plTypes.has(r.account_type)) {
-      const amt = credit - debit;
-      const signed = r.account_type === 'Income' ? amt : -amt;
+      const signed = r.account_type === 'Income' ? debit - credit : -(credit - debit);
       netIncomeActivity[pKey] = (netIncomeActivity[pKey] || 0) + signed;
       totalNetIncome += signed;
       continue;
