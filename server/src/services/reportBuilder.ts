@@ -54,16 +54,15 @@ export async function buildTrialBalance(clientId: number, from = '', to = '') {
     dateConds.push(`bt.transaction_date <= $${params.length}`);
   }
 
-  const { rows } = await pool.query(
+  const { rows: rawRows } = await pool.query(
     `SELECT
       ca.account_number,
       ca.account_name,
       ca.account_type,
       ca.sub_type,
       COUNT(bt.transaction_id)::int AS tx_count,
-      COALESCE(SUM(COALESCE(bt.debit, 0)), 0)::numeric(18,2) AS total_debit,
-      COALESCE(SUM(COALESCE(bt.credit, 0)), 0)::numeric(18,2) AS total_credit,
-      (COALESCE(SUM(COALESCE(bt.debit, 0)), 0) - COALESCE(SUM(COALESCE(bt.credit, 0)), 0))::numeric(18,2) AS net_balance
+      COALESCE(SUM(COALESCE(bt.debit, 0)), 0)::numeric(18,2) AS raw_debit,
+      COALESCE(SUM(COALESCE(bt.credit, 0)), 0)::numeric(18,2) AS raw_credit
     FROM client_accounts ca
     JOIN bank_transactions bt
       ON bt.client_id = ca.client_id
@@ -75,16 +74,104 @@ export async function buildTrialBalance(clientId: number, from = '', to = '') {
     params
   );
 
-  const totals = rows.reduce(
+  // Convert single-entry bank register lines into balanced double-entry Trial Balance
+  // Non-Cash row: raw_debit (bank inflow) -> DR 1000 Cash, CR Account; raw_credit (bank outflow) -> DR Account, CR 1000 Cash
+  // Direct Cash (1000) row: DR/CR 1000 Cash with offsetting Uncategorized Cash Activity line so TB always balances
+  let cashDr = 0;
+  let cashCr = 0;
+  let cashTxCount = 0;
+  let cashName = 'Cash';
+  let uncatDr = 0;
+  let uncatCr = 0;
+  let uncatTxCount = 0;
+
+  const tbRows: Array<{
+    account_number: string;
+    account_name: string;
+    account_type: string;
+    sub_type: string | null;
+    tx_count: number;
+    total_debit: string;
+    total_credit: string;
+    net_balance: string;
+  }> = [];
+
+  for (const r of rawRows) {
+    const rawDr = Number(r.raw_debit);
+    const rawCr = Number(r.raw_credit);
+    const cnt = Number(r.tx_count);
+
+    if (r.account_number === '1000') {
+      cashName = r.account_name || 'Cash';
+      cashDr += rawDr;
+      cashCr += rawCr;
+      cashTxCount += cnt;
+      // Offset directly-coded 1000 Cash lines to Uncategorized Cash Activity
+      uncatCr += rawDr;
+      uncatDr += rawCr;
+      uncatTxCount += cnt;
+    } else {
+      // Bank inflow (rawDr) = DR Cash, CR Account
+      // Bank outflow (rawCr) = DR Account, CR Cash
+      const acctDr = rawCr;
+      const acctCr = rawDr;
+      cashDr += rawDr;
+      cashCr += rawCr;
+      cashTxCount += cnt;
+
+      tbRows.push({
+        account_number: r.account_number,
+        account_name: r.account_name,
+        account_type: r.account_type,
+        sub_type: r.sub_type,
+        tx_count: cnt,
+        total_debit: acctDr.toFixed(2),
+        total_credit: acctCr.toFixed(2),
+        net_balance: (acctDr - acctCr).toFixed(2),
+      });
+    }
+  }
+
+  if (cashTxCount > 0) {
+    tbRows.push({
+      account_number: '1000',
+      account_name: cashName,
+      account_type: 'Current Asset',
+      sub_type: 'Bank Account/Cash',
+      tx_count: cashTxCount,
+      total_debit: cashDr.toFixed(2),
+      total_credit: cashCr.toFixed(2),
+      net_balance: (cashDr - cashCr).toFixed(2),
+    });
+  }
+
+  if (uncatTxCount > 0 && (uncatDr > 0 || uncatCr > 0)) {
+    tbRows.push({
+      account_number: '9999',
+      account_name: 'Uncategorized Cash Activity (Offset)',
+      account_type: 'Capital',
+      sub_type: null,
+      tx_count: uncatTxCount,
+      total_debit: uncatDr.toFixed(2),
+      total_credit: uncatCr.toFixed(2),
+      net_balance: (uncatDr - uncatCr).toFixed(2),
+    });
+  }
+
+  tbRows.sort((a, b) =>
+    a.account_number.localeCompare(b.account_number, undefined, { numeric: true })
+  );
+
+  const totals = tbRows.reduce(
     (acc, r) => ({
-      total_debit: acc.total_debit + Number(r.total_debit),
-      total_credit: acc.total_credit + Number(r.total_credit),
-      net_balance: acc.net_balance + Number(r.net_balance),
+      total_debit: Number((acc.total_debit + Number(r.total_debit)).toFixed(2)),
+      total_credit: Number((acc.total_credit + Number(r.total_credit)).toFixed(2)),
+      net_balance: Number((acc.net_balance + Number(r.net_balance)).toFixed(2)),
     }),
     { total_debit: 0, total_credit: 0, net_balance: 0 }
   );
 
-  return { rows, totals };
+  return { rows: tbRows, totals };
 }
 
 export async function buildProfitLoss(clientId: number, from = '', to = '', groupBy: GroupBy = 'total') {
@@ -401,33 +488,65 @@ export async function buildBalanceSheet(clientId: number, from = '', to = '', gr
   const netIncomeActivity: Record<string, number> = {};
   let totalNetIncome = 0;
 
+  const addToBsAccount = (
+    account_number: string,
+    account_name: string,
+    account_type: string,
+    sub_type: string | null,
+    pKey: string,
+    delta: number
+  ) => {
+    let acc = accMap.get(account_number);
+    if (!acc) {
+      acc = {
+        account_number,
+        account_name,
+        account_type,
+        sub_type,
+        periodActivity: {},
+        total: 0,
+      };
+      accMap.set(account_number, acc);
+    }
+    acc.periodActivity[pKey] = (acc.periodActivity[pKey] || 0) + delta;
+    acc.total += delta;
+  };
+
   for (const r of rows) {
     const pKey = String(r.period_key);
-    const debit = Number(r.total_debit);
-    const credit = Number(r.total_credit);
+    const rawDr = Number(r.total_debit); // bank deposit / inflow
+    const rawCr = Number(r.total_credit); // bank withdrawal / outflow
+
+    // Every single-entry bank GJ line affects 1000 Cash by (rawDr - rawCr)
+    addToBsAccount('1000', 'Cash', 'Current Asset', 'Bank Account/Cash', pKey, rawDr - rawCr);
+
+    if (r.account_number === '1000') {
+      // Directly coded to 1000 Cash -> offset in Equity as Uncategorized Cash Activity
+      addToBsAccount(
+        '9999',
+        'Uncategorized Cash Activity (Offset)',
+        'Capital',
+        null,
+        pKey,
+        rawDr - rawCr
+      );
+      continue;
+    }
 
     if (plTypes.has(r.account_type)) {
-      const signed = r.account_type === 'Income' ? debit - credit : -(credit - debit);
+      // Income: bank inflow (rawDr) increases Net Income; COGS/Expense: bank outflow (rawCr) reduces Net Income
+      const signed = r.account_type === 'Income' ? rawDr - rawCr : -(rawCr - rawDr);
       netIncomeActivity[pKey] = (netIncomeActivity[pKey] || 0) + signed;
       totalNetIncome += signed;
       continue;
     }
 
-    const signed = assetTypes.has(r.account_type) ? debit - credit : credit - debit;
-    let acc = accMap.get(r.account_number);
-    if (!acc) {
-      acc = {
-        account_number: r.account_number,
-        account_name: r.account_name,
-        account_type: r.account_type,
-        sub_type: r.sub_type,
-        periodActivity: {},
-        total: 0,
-      };
-      accMap.set(r.account_number, acc);
-    }
-    acc.periodActivity[pKey] = (acc.periodActivity[pKey] || 0) + signed;
-    acc.total += signed;
+    // Double-entry conversion for non-Cash Balance Sheet accounts:
+    // rawCr (bank outflow) = DR target account; rawDr (bank inflow) = CR target account
+    // Assets (debit-normal): DR - CR = rawCr - rawDr (e.g. buying a vehicle increases Fixed Assets!)
+    // Liabilities & Equity (credit-normal): CR - DR = rawDr - rawCr (e.g. paying AP reduces Liabilities!)
+    const signed = assetTypes.has(r.account_type) ? rawCr - rawDr : rawDr - rawCr;
+    addToBsAccount(r.account_number, r.account_name, r.account_type, r.sub_type, pKey, signed);
   }
 
   const allBsAccounts = Array.from(accMap.values())
